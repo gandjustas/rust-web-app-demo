@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>WebSocket Chat</title>
+</head>
+
+<body>
+    <div class="chat-container">
+        <div class="messages-container" id="messages"></div>
+        <div class="message-input-container">
+            <input type="text" id="messageInput" placeholder="Type a message...">
+            <button id="sendButton">Send</button>
+        </div>
+    </div>
+
+    <dialog id="login">
+        <form>
+            <input type="text" name="name" required placeholder="Your name...">
+            <input type="email" name="email" required placeholder="Your email...">
+            <button id="loginButton">Login</button>
+        </form>
+    </dialog>
+
+    <template id="message-template">
+        <div class="message-container" data-bind data-bind-class-sender-message-container="isSender">
+            <div class="message-bubble" data-bind data-bind-class-sender-message-bubble="isSender">
+                <div data-bind data-bind-content="name"></div>
+                <div data-bind data-bind-content="message"></div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        const loginDialog = document.getElementById('login');
+        const form = loginDialog.firstElementChild;
+        const loginButton = document.getElementById('loginButton');
+        const messagesDiv = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        var ws;
+
+        loadHistory();
+
+        loginButton.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (form.reportValidity()) {
+                const response = await login(form);
+                if (response.ok) {
+                    loginDialog.close();
+                    await loadHistory();
+                } else {
+                    alert(`${response.status} ${response.statusText}\n${response.text()}`);
+                }
+            }
+        });
+
+
+        function login(form) {
+            return fetch('login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: form.elements.namedItem('name').value,
+                    email: form.elements.namedItem('email').value
+                })
+            })
+        };
+
+        async function loadHistory() {
+            const response =  await fetch('history');
+            if (response.ok) {
+                var data = await response.json();
+                for (const message of data) {
+                    displayMessage(message)
+                }
+                ws = startChat('chat');
+            } else if (response.status == 401) {
+                loginDialog.showModal();                                
+            } else {
+                alert(`${response.status} ${response.statusText}\n${response.text()}`);
+            }
+        };
+
+        sendButton.addEventListener('click', () => {
+            if(ws.readyState == WebSocket.CLOSING || ws.readyState == WebSocket.CLOSED) {
+                ws = startChat(url);
+            }
+            const message = messageInput.value;
+            if (message) {
+                ws.send(message);
+                //displayMessage({ message: message, isSender: true });
+                messageInput.value = '';
+            }
+        });
+
+
+        function startChat(url) {
+            var ws = new WebSocket(url);
+
+            ws.addEventListener('message', (event) => {
+                displayMessage(JSON.parse(event.data));
+            });
+
+            return ws;
+        }
+
+        function displayMessage(data) {
+            messagesDiv.appendChild(template('message-template', data));
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function template(id, data) {
+            const template = document.getElementById(id);
+            const clone = template.content.cloneNode(true);
+            for (const el of clone.querySelectorAll('[data-bind]')) {
+                for (const prop in el.dataset) {
+                    if (!Object.hasOwn(el.dataset, prop)) continue;
+                    if (prop == 'bindContent') {
+                        el.textContent = data[el.dataset[prop]];
+                    } else if (prop.startsWith('bindClass')) {
+                        if (data[el.dataset[prop]]) {
+                            el.classList.add(toKebabCase(prop.substring('bindClass'.length)));
+                        }
+                    }
+                }
+            }
+            return clone;
+        }
+
+        function toKebabCase(str) {
+            return str.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+        }    
+    </script>
+</body>
+
+</html>

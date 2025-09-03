@@ -1,0 +1,15 @@
+GET http://localhost:3000/health
+
+###
+
+POST http://localhost:3000/panic
+
+###
+
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{
+    "name": "Стас",
+    "email": "me@stanislav-v.ru"
+}

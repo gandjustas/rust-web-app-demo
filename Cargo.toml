@@ -1,0 +1,18 @@
+[package]
+name = "rust-web-app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.99"
+axum = { version = "0.8.4", features = ["macros", "tokio", "ws"] }
+axum-extra = { version = "0.10.1", features = ["cookie-private"] }
+clap = { version = "4.5.46", features = ["derive", "env"] }
+sea-orm = { version = "1.1.14", features = ["sqlx-sqlite", "runtime-tokio-native-tls", "macros"] }
+sea-orm-migration = { version = "1.1.14", features = ["sqlx-sqlite", "runtime-tokio-native-tls"] }
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.143"
+tokio = { version = "1.47.1", features = ["macros", "rt-multi-thread"] }
+tower-http = { version = "0.6.6", features = ["catch-panic", "fs", "trace"] }
+tracing = "0.1.41"
+tracing-subscriber = "0.3.19"
